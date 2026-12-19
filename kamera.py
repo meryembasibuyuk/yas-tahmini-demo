@@ -49,6 +49,7 @@ def main():
             break
         frame = cv2.flip(frame, 1)  # ayna görüntüsü
 
+        temiz = frame.copy()   # 's' tuşu için, üzerine yazı/kutu çizilmeden önceki kare
         kutular = algilayici.bul(frame)
         if not kutular or not algilayici.dogrulandi:
             # göz doğrulaması geçmeyen aday (masa vb.) yok sayılır
@@ -84,12 +85,17 @@ def main():
         now = time.time()
         fps = 0.9 * fps + 0.1 * (1.0 / max(now - prev_t, 1e-6))
         prev_t = now
-        cv2.putText(frame, f"FPS: {fps:.0f}  |  q: cikis", (10, 25),
+        cv2.putText(frame, f"FPS: {fps:.0f}  |  q: cikis  |  s: kare kaydet", (10, 25),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
 
         cv2.imshow("Yas Tahmini - Canli", frame)
-        if cv2.waitKey(1) & 0xFF == ord("q"):
+        tus = cv2.waitKey(1) & 0xFF
+        if tus == ord("q"):
             break
+        if tus == ord("s"):
+            ad = time.strftime("kare_%H%M%S.png")
+            cv2.imwrite(ad, temiz)
+            print("Kaydedildi:", ad)
 
     cap.release()
     cv2.destroyAllWindows()
