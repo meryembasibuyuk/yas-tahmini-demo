@@ -26,6 +26,33 @@ NETLIK_ESIK = 25.0                               # altı "bulanık" uyarısı ve
 # ------------------------------------------------------
 
 
+ON_ISLEME = "yok"      # kirpma_testi.py ile ölçüp en iyisini seç: yok | clahe | germe | gri_dunya | parlat
+
+
+def on_isle(yuz_bgr, mod=None):
+    """Kırpılmış yüze, webcam gibi soluk/karanlık görüntüleri düzeltmek için isteğe bağlı işlem."""
+    mod = mod or ON_ISLEME
+    if mod == "yok":
+        return yuz_bgr
+    if mod == "clahe":                       # yerel kontrast artırma (yalnızca parlaklık kanalında)
+        l, a, b = cv2.split(cv2.cvtColor(yuz_bgr, cv2.COLOR_BGR2LAB))
+        l = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(4, 4)).apply(l)
+        return cv2.cvtColor(cv2.merge((l, a, b)), cv2.COLOR_LAB2BGR)
+    if mod == "germe":                       # %2-%98 aralığını 0-255'e esnet
+        lo, hi = np.percentile(yuz_bgr, (2, 98))
+        if hi - lo < 1:
+            return yuz_bgr
+        return np.clip((yuz_bgr.astype(np.float32) - lo) * 255.0 / (hi - lo), 0, 255).astype(np.uint8)
+    if mod == "gri_dunya":                   # renk dengesi: kanal ortalamalarını eşitle
+        f = yuz_bgr.astype(np.float32)
+        ort = f.reshape(-1, 3).mean(axis=0)
+        return np.clip(f * (ort.mean() / np.maximum(ort, 1.0)), 0, 255).astype(np.uint8)
+    if mod == "parlat":                      # gama ile karanlık tonları aç
+        tablo = (255.0 * (np.arange(256) / 255.0) ** 0.7).astype(np.uint8)
+        return cv2.LUT(yuz_bgr, tablo)
+    raise ValueError(f"bilinmeyen ön işleme: {mod}")
+
+
 def yas_araligi(yas):
     """Tek sayı yerine olası aralık döner.
 
@@ -84,9 +111,9 @@ class YasTahminci:
             return (p * yaslar).sum(dim=1).numpy()
         return out.argmax(dim=1).numpy().astype(float)  # az sınıf: sınıf = yaş
 
-    def tahmin(self, yuz_bgr):
+    def tahmin(self, yuz_bgr, on_isleme=None):
         """BGR (OpenCV) formatında kırpılmış yüzden yaş döndürür."""
-        rgb = cv2.cvtColor(yuz_bgr, cv2.COLOR_BGR2RGB)
+        rgb = cv2.cvtColor(on_isle(yuz_bgr, on_isleme), cv2.COLOR_BGR2RGB)
         x = self.tfm(Image.fromarray(rgb)).unsqueeze(0)
         if self.tta:
             x = torch.cat([x, torch.flip(x, dims=[3])])  # orijinal + aynalı
