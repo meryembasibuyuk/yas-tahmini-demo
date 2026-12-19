@@ -62,20 +62,21 @@ def goruntu_isle(kaynak):
     elif len(kutular) > 1:
         st.info(f"{len(kutular)} yüz bulundu.")
 
+    cizim = bgr.copy()  # kutuları kopyaya çiz; yoksa sonraki yüzün kırpımına çizgiler karışır
     for i, kutu in enumerate(sorted(kutular, key=lambda k: k[2] * k[3], reverse=True), 1):
         x, y, kw, kh = kutu
         yuz = algilayici.kirp(bgr, kutu)
         yas = tahminci.tahmin(yuz)
 
-        cv2.rectangle(bgr, (x, y), (x + kw, y + kh), (0, 255, 0), max(2, kw // 100))
-        cv2.putText(bgr, f"{yas:.0f}", (x, max(y - 10, 25)), FONT,
+        cv2.rectangle(cizim, (x, y), (x + kw, y + kh), (0, 255, 0), max(2, kw // 100))
+        cv2.putText(cizim, f"{yas:.0f}", (x, max(y - 10, 25)), FONT,
                     max(0.8, kw / 200), (0, 255, 0), 2)
 
         st.success(f"Yüz {i}: tahmini yaş {yas:.1f}")
         if algilayici.netlik(yuz) < NETLIK_ESIK:
             st.caption(f"Yüz {i} bulanık görünüyor, tahmin güvenilir olmayabilir.")
 
-    st.image(bgr, channels="BGR", use_container_width=True)
+    st.image(cizim, channels="BGR", use_container_width=True)
 
 
 st.title("Yüzden Yaş Tahmini")

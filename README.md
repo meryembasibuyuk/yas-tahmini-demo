@@ -15,6 +15,8 @@ Yüz görüntüsünden yaş tahmini yapan, derin öğrenme tabanlı bir demo uyg
 yas-tahmini-demo/
 ├── app.py              # Streamlit arayüzü
 ├── kamera.py           # Kamera ile gerçek zamanlı tahmin
+├── yas_cekirdek.py     # Ortak model + ön işleme ayarları (tek yerden)
+├── teshis.py           # Ön işleme ayarını UTKFace üzerinde doğrulama aracı
 ├── model/
 │   └── yas_modeli.pt   # Eğitilmiş model
 ├── grafikler/
@@ -62,7 +64,7 @@ Modelin eğitim sürecini ve tahmin performansını gösteren grafikler `grafikl
 ## Kullanılan Teknolojiler
 
 - Python
-- TensorFlow / Keras
+- PyTorch / torchvision (ResNet)
 - OpenCV
 - Streamlit
 - NumPy, Pandas, scikit-learn, Matplotlib
