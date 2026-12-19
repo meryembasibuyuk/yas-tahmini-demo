@@ -10,6 +10,7 @@ yaştaymış gibi değil; her biri için --yas ayrı ayrı verilemez, bu yüzden
 kişinin fotoğraflarını kullan).
 """
 import argparse
+import os
 
 import cv2
 import numpy as np
@@ -32,9 +33,30 @@ def yukle(yol):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("fotolar", nargs="+")
+    ap.add_argument("fotolar", nargs="*",
+                    help="fotoğraf dosyaları veya klasör (boşsa bu klasördeki tüm fotoğraflar)")
     ap.add_argument("--yas", type=float, default=None, help="gerçek yaş (varsa)")
     a = ap.parse_args()
+
+    uzantilar = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
+
+    def klasorden(k):
+        return sorted(os.path.join(k, f) for f in os.listdir(k) if f.lower().endswith(uzantilar))
+
+    yollar = []
+    for f in (a.fotolar or ["."]):
+        yollar += klasorden(f) if os.path.isdir(f) else [f]
+
+    eksik = [y for y in yollar if not os.path.isfile(y)]
+    if eksik or not yollar:
+        mevcut = klasorden(".")
+        print("HATA: " + (f"'{eksik[0]}' diye bir dosya yok." if eksik else "Fotoğraf bulunamadı."))
+        print("Bu klasörde bulunan fotoğraflar:")
+        print("\n".join(f"  {m}" for m in mevcut) if mevcut else
+              "  (hiç yok; fotoğrafı bu klasöre sürükleyip bırak)")
+        return
+    a.fotolar = yollar
+    print("Test edilecek fotoğraflar:", ", ".join(yollar))
 
     tahminci = YasTahminci(tta=True)
     alg = YuzAlgilayici()
