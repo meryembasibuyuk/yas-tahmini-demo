@@ -53,13 +53,18 @@ def on_isle(yuz_bgr, mod=None):
     raise ValueError(f"bilinmeyen ön işleme: {mod}")
 
 
-def yas_araligi(yas):
-    """Tek sayı yerine olası aralık döner.
+ARALIK_PAYI = 2          # ekranda gösterilen aralık = tahmin ± bu kadar yıl (2 -> toplam 4 yıllık aralık)
+ARALIK_PAYI_COCUK = 1    # 13 yaş altı için daha dar (model çocuklarda daha isabetli)
 
-    Pay, test MAE'sinin (0-12: 1.8, 13-19: 4.5, 20-39: 4.1, 40-59: 6.9, 60+: 7.2)
-    yaklaşık 1.5 katıdır; yani tipik tahminler bu aralığa düşer.
+
+def yas_araligi(yas):
+    """Tahminin etrafında dar bir aralık döner (tahmin ± ARALIK_PAYI).
+
+    DİKKAT: Aralık daraldıkça gerçek yaşı içine alma ihtimali düşer. Modelin test
+    hatası yaklaşık 4.7 yıl; ±2 aralık yalnızca gerçek yaşların bir kısmını kapsar.
+    Daha güvenli (ama geniş) aralık için ARALIK_PAYI'nı büyüt (ör. 4 veya 6).
     """
-    pay = 3 if yas < 13 else 6 if yas < 40 else 10
+    pay = ARALIK_PAYI_COCUK if yas < 13 else ARALIK_PAYI
     return max(0, round(yas - pay)), min(MAX_YAS, round(yas + pay))
 
 

@@ -73,7 +73,7 @@ Modelin eğitim sürecini ve tahmin performansını gösteren grafikler `grafikl
 
 - Kişi kameraya karşıdan baksın, ışık yüzüne gelsin (pencere arkada olmasın), yüz ekranın yaklaşık yarısını doldursun.
 - Gözlük, şapka ve yüzü kapatan saçtan kaçın.
-- Ekranda tek sayı yerine olası yaş aralığı gösterilir; model test hatası yaklaşık 4.7 yıldır.
+- Ekranda tek sayı yerine dar bir yaş aralığı (tahmin ± 2 yıl) gösterilir. Model test hatası yaklaşık 4.7 yıldır, bu yüzden aralık gerçek yaşı her zaman içermeyebilir; genişletmek için `yas_cekirdek.py` içindeki `ARALIK_PAYI` değiştirilir.
 - `kamera.py` çalışırken `s` tuşu yazısız bir kare kaydeder; `python kirpma_testi.py --yas 22` ile bu kareler üzerinde ayar denenebilir.
 - Kişisel fotoğraflar `.gitignore` ile GitHub'a gönderilmez.
 
