@@ -224,3 +224,12 @@ __marimo__/
 # Proje verileri (GitHub'a gitmesin)
 veri/
 test_seti/
+
+# Kişisel fotoğraflar ve test kareleri (GitHub'a gitmesin)
+*.jpg
+*.jpeg
+kare_*.png
+foto*.png
+*yedek.txt
+kendi_test.py
+model/*.onnx

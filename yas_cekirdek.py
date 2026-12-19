@@ -19,8 +19,8 @@ IMG_SIZE = 224                                   # eğitimdeki Resize ile aynı 
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 OUTPUT_SCALE = 1.0                               # yaşı /100 ile eğittiysen 100 yaz
 MAX_YAS = 116                                    # UTKFace üst sınırı
-PADDING = 0.0                                    # yüz kutusunun çevresine eklenen pay (kirpma_testi.py ile ölçüldü:
-                                                 # pay arttıkça model yaşı çok küçük tahmin ediyor, 0.0 en iyisi)
+PADDING = 0.10                                   # yüz kutusunun çevresine eklenen pay. Yeni modelde 0.0-0.25 arası
+                                                 # neredeyse aynı sonuç verir; 0.10 hem eski hem yeni modelde güvenli
 MIN_YUZ = 80                                     # piksel, daha küçük yüzler yok sayılır
 NETLIK_ESIK = 25.0                               # altı "bulanık" uyarısı verir
 # ------------------------------------------------------
@@ -148,9 +148,12 @@ class YuzAlgilayici:
         x, y, w, h = kutu
         roi = gri[y:y + int(h * 0.6), x:x + w]
         asgari = max(8, w // 10)
+        yuklu = [g for g in self.goz if not g.empty()]
+        if not yuklu:                      # göz modeli yüklenemediyse (eksik OpenCV kurulumu) doğrulamayı atla
+            return True
         return any(
             len(g.detectMultiScale(roi, 1.1, 4, minSize=(asgari, asgari))) > 0
-            for g in self.goz
+            for g in yuklu
         )
 
     def bul(self, bgr):

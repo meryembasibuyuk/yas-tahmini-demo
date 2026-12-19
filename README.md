@@ -69,6 +69,14 @@ Modelin eğitim sürecini ve tahmin performansını gösteren grafikler `grafikl
 - Streamlit
 - NumPy, Pandas, scikit-learn, Matplotlib
 
+## Sunum / kamera ipuçları
+
+- Kişi kameraya karşıdan baksın, ışık yüzüne gelsin (pencere arkada olmasın), yüz ekranın yaklaşık yarısını doldursun.
+- Gözlük, şapka ve yüzü kapatan saçtan kaçın.
+- Ekranda tek sayı yerine olası yaş aralığı gösterilir; model test hatası yaklaşık 4.7 yıldır.
+- `kamera.py` çalışırken `s` tuşu yazısız bir kare kaydeder; `python kirpma_testi.py --yas 22` ile bu kareler üzerinde ayar denenebilir.
+- Kişisel fotoğraflar `.gitignore` ile GitHub'a gönderilmez.
+
 ## Notlar
 
 Bu proje bir demo çalışmasıdır. Tahminler yaklaşık değerlerdir ve kesin sonuç olarak kullanılmamalıdır.
