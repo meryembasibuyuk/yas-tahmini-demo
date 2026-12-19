@@ -59,6 +59,11 @@ def goruntu_isle(kaynak):
             "Yüzün net göründüğü, karşıdan çekilmiş bir fotoğraf dene."
         )
         kutular = [(0, 0, w, h)]
+    elif not algilayici.dogrulandi:
+        st.warning(
+            "Yüz net doğrulanamadı (gözler bulunamadı). Aday bölge kullanılıyor; "
+            "yüz değilse sonuç yanlış olur. Işığı artırıp karşıdan çekmeyi dene."
+        )
     elif len(kutular) > 1:
         st.info(f"{len(kutular)} yüz bulundu.")
 

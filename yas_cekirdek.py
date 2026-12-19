@@ -93,15 +93,46 @@ class YuzAlgilayici:
         self.det = cv2.CascadeClassifier(
             cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
         )
+        # Yanlış alarmları (masa, duvar deseni vb.) elemek için göz doğrulaması
+        self.goz = [
+            cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_eye.xml"),
+            cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_eye_tree_eyeglasses.xml"),
+        ]
         self.padding = padding
         self.min_yuz = min_yuz
+        self.dogrulandi = False
+
+    @staticmethod
+    def _alan(k):
+        return k[2] * k[3]
+
+    def _gozlu_mu(self, gri, kutu):
+        """Kutunun üst kısmında en az bir göz bulunuyorsa gerçek yüz sayılır."""
+        x, y, w, h = kutu
+        roi = gri[y:y + int(h * 0.6), x:x + w]
+        asgari = max(8, w // 10)
+        return any(
+            len(g.detectMultiScale(roi, 1.1, 4, minSize=(asgari, asgari))) > 0
+            for g in self.goz
+        )
 
     def bul(self, bgr):
+        """Gerçek yüz kutularını (x, y, w, h) büyükten küçüğe döndürür."""
         gri = cv2.equalizeHist(cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY))
-        yuzler = self.det.detectMultiScale(
-            gri, 1.1, 5, minSize=(self.min_yuz, self.min_yuz)
+        ham = self.det.detectMultiScale(
+            gri, 1.1, 6, minSize=(self.min_yuz, self.min_yuz)
         )
-        return [tuple(int(v) for v in f) for f in yuzler]
+        kutular = sorted((tuple(int(v) for v in f) for f in ham), key=self._alan, reverse=True)
+        self.dogrulandi = False           # son çağrıda göz doğrulaması geçen yüz var mı?
+        if not kutular:
+            return []
+        dogrulanan = [k for k in kutular if self._gozlu_mu(gri, k)]
+        if not dogrulanan:
+            return kutular[:1]            # yedek: yalnızca en büyük aday; çağıran taraf dogrulandi'ya bakmalı
+        self.dogrulandi = True
+        # en büyük gerçek yüzün çok altında kalan küçük kutular arka plan yanlış alarmıdır
+        esik = 0.35 * self._alan(dogrulanan[0])
+        return [k for k in dogrulanan if self._alan(k) >= esik]
 
     def kirp(self, bgr, kutu):
         x, y, w, h = kutu

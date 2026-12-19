@@ -41,7 +41,7 @@ def main():
         frame = cv2.flip(frame, 1)  # ayna görüntüsü
 
         kutular = algilayici.bul(frame)
-        if not kutular:
+        if not kutular or not algilayici.dogrulandi:   # canlıda göz doğrulamasız aday yok sayılır
             yumusatici.sifirla()
             shown_age = None
         else:
