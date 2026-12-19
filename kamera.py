@@ -14,8 +14,10 @@ import cv2
 from yas_cekirdek import YasTahminci, YasYumusatici, YuzAlgilayici, yas_araligi
 
 PREDICT_EVERY = 3      # her 3 karede bir tahmin (CPU'yu rahatlatır)
-SMOOTH_WINDOW = 15     # son N tahminin medyanı
-MIN_OLCUM = 8          # aralığı göstermeden önce gereken ölçüm sayısı (~1-2 sn)
+SMOOTH_WINDOW = 30     # son N tahminin medyanı (uzun pencere = daha kararlı)
+MIN_OLCUM = 12         # aralığı göstermeden önce gereken ölçüm sayısı (~1.5-2 sn)
+KAYIP_ESIK = 20        # yüz bu kadar kare üst üste kaybolursa ölçüm sıfırlanır (tek kare titremesi sıfırlamaz)
+SABIT_FARK = 3         # ekrandaki yaş merkezi, ancak medyan bu kadar yıl kayarsa güncellenir
 MIN_YUZ_PX = 120       # daha küçük yüzde tahmin yapılmaz ("Yaklas")
 MIN_PARLAKLIK = 50     # daha karanlık yüzde tahmin yapılmaz ("Isik az")
 
@@ -41,6 +43,7 @@ def main():
     prev_t = time.time()
     fps = 0.0
     shown_age = None
+    kayip = 0
 
     print("Çıkmak için pencerede 'q' tuşuna bas.")
     while True:
@@ -52,10 +55,13 @@ def main():
         temiz = frame.copy()   # 's' tuşu için, üzerine yazı/kutu çizilmeden önceki kare
         kutular = algilayici.bul(frame)
         if not kutular or not algilayici.dogrulandi:
-            # göz doğrulaması geçmeyen aday (masa vb.) yok sayılır
-            yumusatici.sifirla()
-            shown_age = None
+            # göz doğrulaması geçmeyen aday (masa vb.) yok sayılır; kısa titremeler ölçümü sıfırlamaz
+            kayip += 1
+            if kayip >= KAYIP_ESIK:
+                yumusatici.sifirla()
+                shown_age = None
         else:
+            kayip = 0
             # en büyük yüzü al (kameraya en yakın kişi)
             kutu = max(kutular, key=lambda k: k[2] * k[3])
             x, y, w, h = kutu
@@ -69,7 +75,10 @@ def main():
                 shown_age, mesaj, renk = None, "Isik az", SARI
             else:
                 if frame_no % PREDICT_EVERY == 0:
-                    shown_age = yumusatici.ekle(tahminci.tahmin(yuz))
+                    medyan = yumusatici.ekle(tahminci.tahmin(yuz))
+                    # histerezis: küçük dalgalanmalarda ekrandaki değeri sabit tut
+                    if shown_age is None or abs(medyan - shown_age) >= SABIT_FARK:
+                        shown_age = medyan
                 if shown_age is None or len(yumusatici.gecmis) < MIN_OLCUM:
                     mesaj, renk = "Olculuyor...", SARI
                 else:
