@@ -53,13 +53,30 @@ def main():
     klasor = sys.argv[1]
     n = int(sys.argv[2]) if len(sys.argv) > 2 else 200
 
-    yollar = glob.glob(os.path.join(klasor, "**", "*.jpg"), recursive=True)
-    yollar = [p for p in yollar if os.path.basename(p).split("_")[0].isdigit()]
+    if not os.path.isdir(klasor):
+        print(f"HATA: '{klasor}' diye bir klasör yok. Yolu kontrol et "
+              "(Gezgin'de klasöre sağ tık > 'Yolu kopyala').")
+        return
+    yollar = [
+        p for p in glob.glob(os.path.join(klasor, "**", "*"), recursive=True)
+        if p.lower().endswith((".jpg", ".jpeg", ".png"))
+        and os.path.basename(p).split("_")[0].isdigit()
+    ]
+    if not yollar:
+        print(f"HATA: '{klasor}' içinde yaş_cinsiyet_irk_tarih.jpg biçiminde resim yok.\n"
+              "UTKFace dosya adları '26_0_2_2017....jpg' gibi, yaşla başlamalı.")
+        return
     random.seed(0)
     yollar = random.sample(yollar, min(n, len(yollar)))
     gercek = np.array([int(os.path.basename(p).split("_")[0]) for p in yollar], dtype=float)
-    resimler = [cv2.imread(p) for p in yollar]
-    print(f"{len(yollar)} görüntü, ortalama gerçek yaş: {gercek.mean():.1f}\n")
+    okunanlar = [(cv2.imread(p), y) for p, y in zip(yollar, gercek)]
+    okunanlar = [(r, y) for r, y in okunanlar if r is not None]
+    if not okunanlar:
+        print("HATA: Resimler okunamadı (dosya bozuk ya da yol Türkçe karakter içeriyor olabilir).")
+        return
+    resimler = [r for r, _ in okunanlar]
+    gercek = np.array([y for _, y in okunanlar], dtype=float)
+    print(f"{len(resimler)} görüntü, ortalama gerçek yaş: {gercek.mean():.1f}\n")
 
     tahminci = YasTahminci(tta=False)
     net = tahminci.net
