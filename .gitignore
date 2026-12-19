@@ -221,3 +221,6 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+# Proje verileri (GitHub'a gitmesin)
+veri/
+test_seti/

@@ -19,10 +19,48 @@ IMG_SIZE = 224                                   # eğitimdeki Resize ile aynı 
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 OUTPUT_SCALE = 1.0                               # yaşı /100 ile eğittiysen 100 yaz
 MAX_YAS = 116                                    # UTKFace üst sınırı
-PADDING = 0.25                                   # yüz kutusunun çevresine eklenen pay
+PADDING = 0.0                                    # yüz kutusunun çevresine eklenen pay (kirpma_testi.py ile ölçüldü:
+                                                 # pay arttıkça model yaşı çok küçük tahmin ediyor, 0.0 en iyisi)
 MIN_YUZ = 80                                     # piksel, daha küçük yüzler yok sayılır
 NETLIK_ESIK = 25.0                               # altı "bulanık" uyarısı verir
 # ------------------------------------------------------
+
+
+ON_ISLEME = "yok"      # kirpma_testi.py ile ölçüp en iyisini seç: yok | clahe | germe | gri_dunya | parlat
+
+
+def on_isle(yuz_bgr, mod=None):
+    """Kırpılmış yüze, webcam gibi soluk/karanlık görüntüleri düzeltmek için isteğe bağlı işlem."""
+    mod = mod or ON_ISLEME
+    if mod == "yok":
+        return yuz_bgr
+    if mod == "clahe":                       # yerel kontrast artırma (yalnızca parlaklık kanalında)
+        l, a, b = cv2.split(cv2.cvtColor(yuz_bgr, cv2.COLOR_BGR2LAB))
+        l = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(4, 4)).apply(l)
+        return cv2.cvtColor(cv2.merge((l, a, b)), cv2.COLOR_LAB2BGR)
+    if mod == "germe":                       # %2-%98 aralığını 0-255'e esnet
+        lo, hi = np.percentile(yuz_bgr, (2, 98))
+        if hi - lo < 1:
+            return yuz_bgr
+        return np.clip((yuz_bgr.astype(np.float32) - lo) * 255.0 / (hi - lo), 0, 255).astype(np.uint8)
+    if mod == "gri_dunya":                   # renk dengesi: kanal ortalamalarını eşitle
+        f = yuz_bgr.astype(np.float32)
+        ort = f.reshape(-1, 3).mean(axis=0)
+        return np.clip(f * (ort.mean() / np.maximum(ort, 1.0)), 0, 255).astype(np.uint8)
+    if mod == "parlat":                      # gama ile karanlık tonları aç
+        tablo = (255.0 * (np.arange(256) / 255.0) ** 0.7).astype(np.uint8)
+        return cv2.LUT(yuz_bgr, tablo)
+    raise ValueError(f"bilinmeyen ön işleme: {mod}")
+
+
+def yas_araligi(yas):
+    """Tek sayı yerine olası aralık döner.
+
+    Pay, test MAE'sinin (0-12: 1.8, 13-19: 4.5, 20-39: 4.1, 40-59: 6.9, 60+: 7.2)
+    yaklaşık 1.5 katıdır; yani tipik tahminler bu aralığa düşer.
+    """
+    pay = 3 if yas < 13 else 6 if yas < 40 else 10
+    return max(0, round(yas - pay)), min(MAX_YAS, round(yas + pay))
 
 
 class YasTahminci:
@@ -73,9 +111,9 @@ class YasTahminci:
             return (p * yaslar).sum(dim=1).numpy()
         return out.argmax(dim=1).numpy().astype(float)  # az sınıf: sınıf = yaş
 
-    def tahmin(self, yuz_bgr):
+    def tahmin(self, yuz_bgr, on_isleme=None):
         """BGR (OpenCV) formatında kırpılmış yüzden yaş döndürür."""
-        rgb = cv2.cvtColor(yuz_bgr, cv2.COLOR_BGR2RGB)
+        rgb = cv2.cvtColor(on_isle(yuz_bgr, on_isleme), cv2.COLOR_BGR2RGB)
         x = self.tfm(Image.fromarray(rgb)).unsqueeze(0)
         if self.tta:
             x = torch.cat([x, torch.flip(x, dims=[3])])  # orijinal + aynalı
@@ -92,15 +130,46 @@ class YuzAlgilayici:
         self.det = cv2.CascadeClassifier(
             cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
         )
+        # Yanlış alarmları (masa, duvar deseni vb.) elemek için göz doğrulaması
+        self.goz = [
+            cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_eye.xml"),
+            cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_eye_tree_eyeglasses.xml"),
+        ]
         self.padding = padding
         self.min_yuz = min_yuz
+        self.dogrulandi = False
+
+    @staticmethod
+    def _alan(k):
+        return k[2] * k[3]
+
+    def _gozlu_mu(self, gri, kutu):
+        """Kutunun üst kısmında en az bir göz bulunuyorsa gerçek yüz sayılır."""
+        x, y, w, h = kutu
+        roi = gri[y:y + int(h * 0.6), x:x + w]
+        asgari = max(8, w // 10)
+        return any(
+            len(g.detectMultiScale(roi, 1.1, 4, minSize=(asgari, asgari))) > 0
+            for g in self.goz
+        )
 
     def bul(self, bgr):
+        """Gerçek yüz kutularını (x, y, w, h) büyükten küçüğe döndürür."""
         gri = cv2.equalizeHist(cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY))
-        yuzler = self.det.detectMultiScale(
-            gri, 1.1, 5, minSize=(self.min_yuz, self.min_yuz)
+        ham = self.det.detectMultiScale(
+            gri, 1.1, 6, minSize=(self.min_yuz, self.min_yuz)
         )
-        return [tuple(int(v) for v in f) for f in yuzler]
+        kutular = sorted((tuple(int(v) for v in f) for f in ham), key=self._alan, reverse=True)
+        self.dogrulandi = False           # son çağrıda göz doğrulaması geçen yüz var mı?
+        if not kutular:
+            return []
+        dogrulanan = [k for k in kutular if self._gozlu_mu(gri, k)]
+        if not dogrulanan:
+            return kutular[:1]            # yedek: yalnızca en büyük aday; çağıran taraf dogrulandi'ya bakmalı
+        self.dogrulandi = True
+        # en büyük gerçek yüzün çok altında kalan küçük kutular arka plan yanlış alarmıdır
+        esik = 0.35 * self._alan(dogrulanan[0])
+        return [k for k in dogrulanan if self._alan(k) >= esik]
 
     def kirp(self, bgr, kutu):
         x, y, w, h = kutu
@@ -108,6 +177,11 @@ class YuzAlgilayici:
         x1, y1 = max(x - px, 0), max(y - py, 0)
         x2, y2 = min(x + w + px, bgr.shape[1]), min(y + h + py, bgr.shape[0])
         return bgr[y1:y2, x1:x2]
+
+    @staticmethod
+    def parlaklik(yuz_bgr):
+        """Kırpılmış yüzün ortalama parlaklığı (0-255); düşükse ortam karanlıktır."""
+        return float(cv2.cvtColor(yuz_bgr, cv2.COLOR_BGR2GRAY).mean())
 
     @staticmethod
     def netlik(yuz_bgr):
