@@ -4,6 +4,9 @@ app.py (fotoğraf / kamera ile çekim) ve kamera.py (canlı kamera) aynı sını
 kullanır. Böylece ön işleme her yerde birebir aynı olur ve iki dosyada farklı
 ayar yüzünden tutarsız sonuç çıkmaz. Ayarları sadece bu dosyadan değiştir.
 """
+import hashlib
+import os
+import urllib.request
 from collections import deque
 
 import cv2
@@ -19,21 +22,18 @@ IMG_SIZE = 224                                   # eğitimdeki Resize ile aynı 
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 OUTPUT_SCALE = 1.0                               # yaşı /100 ile eğittiysen 100 yaz
 MAX_YAS = 116                                    # UTKFace üst sınırı
-PADDING = 0.0                                    # yüz kutusunun çevresine eklenen pay (kirpma_testi.py ile ölçüldü:
-                                                 # pay arttıkça model yaşı çok küçük tahmin ediyor, 0.0 en iyisi)
+PADDING = 0.10                              # yüz kutusunun çevresine eklenen pay
 MIN_YUZ = 80                                     # piksel, daha küçük yüzler yok sayılır
 NETLIK_ESIK = 25.0                               # altı "bulanık" uyarısı verir
+
+# Yüz bulucu: "auto" = YuNet varsa onu kullan, yoksa Haar; "haar" = hep Haar
+VARSAYILAN_DEDEKTOR = "auto"
+YUNET_YOLU = "model/face_detection_yunet_2023mar.onnx"
+YUNET_URL = ("https://github.com/opencv/opencv_zoo/raw/main/models/"
+             "face_detection_yunet/face_detection_yunet_2023mar.onnx")
+YUNET_SHA256 = "8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4"
+YUNET_ESIK = 0.7                                 # yüz güven eşiği (düşürürsen daha çok yüz bulur)
 # ------------------------------------------------------
-
-
-def yas_araligi(yas):
-    """Tek sayı yerine olası aralık döner.
-
-    Pay, test MAE'sinin (0-12: 1.8, 13-19: 4.5, 20-39: 4.1, 40-59: 6.9, 60+: 7.2)
-    yaklaşık 1.5 katıdır; yani tipik tahminler bu aralığa düşer.
-    """
-    pay = 3 if yas < 13 else 6 if yas < 40 else 10
-    return max(0, round(yas - pay)), min(MAX_YAS, round(yas + pay))
 
 
 class YasTahminci:
@@ -96,53 +96,88 @@ class YasTahminci:
         return float(np.clip(yas, 0, MAX_YAS))
 
 
-class YuzAlgilayici:
-    """Yüzü bulur ve model için uygun şekilde (pay bırakarak) kırpar."""
+def yunet_indir(yol=YUNET_YOLU):
+    """YuNet model dosyasını (~230 KB) indirir ve SHA-256 ile doğrular. Başarılıysa True."""
+    gecici = yol + ".indiriliyor"
+    try:
+        os.makedirs(os.path.dirname(yol) or ".", exist_ok=True)
+        urllib.request.urlretrieve(YUNET_URL, gecici)
+        with open(gecici, "rb") as f:
+            ozet = hashlib.sha256(f.read()).hexdigest()
+        if ozet != YUNET_SHA256:
+            os.remove(gecici)
+            return False
+        os.replace(gecici, yol)
+        return True
+    except Exception:
+        if os.path.exists(gecici):
+            os.remove(gecici)
+        return False
 
-    def __init__(self, padding=PADDING, min_yuz=MIN_YUZ):
-        self.det = cv2.CascadeClassifier(
-            cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
-        )
-        # Yanlış alarmları (masa, duvar deseni vb.) elemek için göz doğrulaması
-        self.goz = [
-            cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_eye.xml"),
-            cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_eye_tree_eyeglasses.xml"),
-        ]
+
+class YuzAlgilayici:
+    """Yüzü bulur ve model için uygun şekilde (pay bırakarak) kırpar.
+
+    dedektor: "auto" (YuNet varsa YuNet, yoksa Haar), "yunet" (yoksa hata verir), "haar".
+    """
+
+    def __init__(self, padding=PADDING, min_yuz=MIN_YUZ, dedektor=VARSAYILAN_DEDEKTOR):
         self.padding = padding
         self.min_yuz = min_yuz
-        self.dogrulandi = False
+        self.haar = cv2.CascadeClassifier(
+            cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
+        )
+        self.yunet = None
+        if dedektor in ("auto", "yunet"):
+            self.yunet = self._yunet_hazirla()
+            if self.yunet is None:
+                if dedektor == "yunet":
+                    raise RuntimeError("YuNet yüklenemedi (model dosyası indirilemedi?).")
+                print("Uyarı: YuNet yüklenemedi, Haar yüz bulucu kullanılıyor.")
+        self.dedektor_adi = "YuNet" if self.yunet is not None else "Haar"
 
     @staticmethod
-    def _alan(k):
-        return k[2] * k[3]
-
-    def _gozlu_mu(self, gri, kutu):
-        """Kutunun üst kısmında en az bir göz bulunuyorsa gerçek yüz sayılır."""
-        x, y, w, h = kutu
-        roi = gri[y:y + int(h * 0.6), x:x + w]
-        asgari = max(8, w // 10)
-        return any(
-            len(g.detectMultiScale(roi, 1.1, 4, minSize=(asgari, asgari))) > 0
-            for g in self.goz
-        )
+    def _yunet_hazirla():
+        if not hasattr(cv2, "FaceDetectorYN"):
+            return None
+        if not os.path.exists(YUNET_YOLU) and not yunet_indir():
+            return None
+        try:
+            return cv2.FaceDetectorYN.create(YUNET_YOLU, "", (320, 320), YUNET_ESIK, 0.3, 5000)
+        except cv2.error:
+            return None
 
     def bul(self, bgr):
-        """Gerçek yüz kutularını (x, y, w, h) büyükten küçüğe döndürür."""
-        gri = cv2.equalizeHist(cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY))
-        ham = self.det.detectMultiScale(
-            gri, 1.1, 6, minSize=(self.min_yuz, self.min_yuz)
-        )
-        kutular = sorted((tuple(int(v) for v in f) for f in ham), key=self._alan, reverse=True)
-        self.dogrulandi = False           # son çağrıda göz doğrulaması geçen yüz var mı?
-        if not kutular:
+        if self.yunet is not None:
+            try:
+                return self._bul_yunet(bgr)
+            except cv2.error:
+                print("Uyarı: YuNet çalışmadı, Haar yüz bulucuya dönüldü.")
+                self.yunet = None
+                self.dedektor_adi = "Haar"
+        return self._bul_haar(bgr)
+
+    def _bul_yunet(self, bgr):
+        h, w = bgr.shape[:2]
+        self.yunet.setInputSize((w, h))
+        _, yuzler = self.yunet.detect(bgr)
+        if yuzler is None:
             return []
-        dogrulanan = [k for k in kutular if self._gozlu_mu(gri, k)]
-        if not dogrulanan:
-            return kutular[:1]            # yedek: yalnızca en büyük aday; çağıran taraf dogrulandi'ya bakmalı
-        self.dogrulandi = True
-        # en büyük gerçek yüzün çok altında kalan küçük kutular arka plan yanlış alarmıdır
-        esik = 0.35 * self._alan(dogrulanan[0])
-        return [k for k in dogrulanan if self._alan(k) >= esik]
+        kutular = []
+        for f in yuzler:
+            x1, y1 = max(int(f[0]), 0), max(int(f[1]), 0)
+            x2, y2 = min(int(f[0] + f[2]), w), min(int(f[1] + f[3]), h)
+            kw, kh = x2 - x1, y2 - y1
+            if min(kw, kh) >= self.min_yuz:
+                kutular.append((x1, y1, kw, kh))
+        return kutular
+
+    def _bul_haar(self, bgr):
+        gri = cv2.equalizeHist(cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY))
+        yuzler = self.haar.detectMultiScale(
+            gri, 1.1, 5, minSize=(self.min_yuz, self.min_yuz)
+        )
+        return [tuple(int(v) for v in f) for f in yuzler]
 
     def kirp(self, bgr, kutu):
         x, y, w, h = kutu
@@ -150,11 +185,6 @@ class YuzAlgilayici:
         x1, y1 = max(x - px, 0), max(y - py, 0)
         x2, y2 = min(x + w + px, bgr.shape[1]), min(y + h + py, bgr.shape[0])
         return bgr[y1:y2, x1:x2]
-
-    @staticmethod
-    def parlaklik(yuz_bgr):
-        """Kırpılmış yüzün ortalama parlaklığı (0-255); düşükse ortam karanlıktır."""
-        return float(cv2.cvtColor(yuz_bgr, cv2.COLOR_BGR2GRAY).mean())
 
     @staticmethod
     def netlik(yuz_bgr):
