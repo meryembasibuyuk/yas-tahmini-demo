@@ -19,8 +19,8 @@ IMG_SIZE = 224                                   # eğitimdeki Resize ile aynı 
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 OUTPUT_SCALE = 1.0                               # yaşı /100 ile eğittiysen 100 yaz
 MAX_YAS = 116                                    # UTKFace üst sınırı
-PADDING = 0.10                                   # yüz kutusunun çevresine eklenen pay. Yeni modelde 0.0-0.25 arası
-                                                 # neredeyse aynı sonuç verir; 0.10 hem eski hem yeni modelde güvenli
+PADDING = 0.25                                   # yüz kutusunun çevresine eklenen pay. UTKFace test fotoğraflarında
+                                                 # (teshis.py, 46 yüz) MAE: pay 0.0 -> 5.41, 0.1 -> 4.51, 0.25 -> 4.27, 0.4 -> 4.14
 MIN_YUZ = 80                                     # piksel, daha küçük yüzler yok sayılır
 NETLIK_ESIK = 25.0                               # altı "bulanık" uyarısı verir
 # ------------------------------------------------------
