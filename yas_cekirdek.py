@@ -19,7 +19,8 @@ IMG_SIZE = 224                                   # eğitimdeki Resize ile aynı 
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 OUTPUT_SCALE = 1.0                               # yaşı /100 ile eğittiysen 100 yaz
 MAX_YAS = 116                                    # UTKFace üst sınırı
-PADDING = 0.25                                   # yüz kutusunun çevresine eklenen pay
+PADDING = 0.0                                    # yüz kutusunun çevresine eklenen pay (kirpma_testi.py ile ölçüldü:
+                                                 # pay arttıkça model yaşı çok küçük tahmin ediyor, 0.0 en iyisi)
 MIN_YUZ = 80                                     # piksel, daha küçük yüzler yok sayılır
 NETLIK_ESIK = 25.0                               # altı "bulanık" uyarısı verir
 # ------------------------------------------------------
