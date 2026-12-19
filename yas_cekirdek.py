@@ -26,6 +26,16 @@ NETLIK_ESIK = 25.0                               # altı "bulanık" uyarısı ve
 # ------------------------------------------------------
 
 
+def yas_araligi(yas):
+    """Tek sayı yerine olası aralık döner.
+
+    Pay, test MAE'sinin (0-12: 1.8, 13-19: 4.5, 20-39: 4.1, 40-59: 6.9, 60+: 7.2)
+    yaklaşık 1.5 katıdır; yani tipik tahminler bu aralığa düşer.
+    """
+    pay = 3 if yas < 13 else 6 if yas < 40 else 10
+    return max(0, round(yas - pay)), min(MAX_YAS, round(yas + pay))
+
+
 class YasTahminci:
     """Modeli bir kez yükler; kırpılmış yüzden yaş tahmini yapar."""
 
@@ -140,6 +150,11 @@ class YuzAlgilayici:
         x1, y1 = max(x - px, 0), max(y - py, 0)
         x2, y2 = min(x + w + px, bgr.shape[1]), min(y + h + py, bgr.shape[0])
         return bgr[y1:y2, x1:x2]
+
+    @staticmethod
+    def parlaklik(yuz_bgr):
+        """Kırpılmış yüzün ortalama parlaklığı (0-255); düşükse ortam karanlıktır."""
+        return float(cv2.cvtColor(yuz_bgr, cv2.COLOR_BGR2GRAY).mean())
 
     @staticmethod
     def netlik(yuz_bgr):

@@ -5,7 +5,7 @@ import numpy as np
 import streamlit as st
 from PIL import Image, ImageOps
 
-from yas_cekirdek import NETLIK_ESIK, PADDING, YasTahminci, YuzAlgilayici
+from yas_cekirdek import NETLIK_ESIK, PADDING, YasTahminci, YuzAlgilayici, yas_araligi
 
 MAX_KENAR = 1280          # büyük telefon fotoğrafları bu boyuta küçültülür (hız)
 FONT = cv2.FONT_HERSHEY_SIMPLEX
@@ -77,7 +77,8 @@ def goruntu_isle(kaynak):
         cv2.putText(cizim, f"{yas:.0f}", (x, max(y - 10, 25)), FONT,
                     max(0.8, kw / 200), (0, 255, 0), 2)
 
-        st.success(f"Yüz {i}: tahmini yaş {yas:.1f}")
+        alt, ust = yas_araligi(yas)
+        st.success(f"Yüz {i}: tahmini yaş ≈ {yas:.0f}  (olası aralık {alt}–{ust})")
         if algilayici.netlik(yuz) < NETLIK_ESIK:
             st.caption(f"Yüz {i} bulanık görünüyor, tahmin güvenilir olmayabilir.")
 
