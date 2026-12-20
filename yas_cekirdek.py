@@ -14,7 +14,7 @@ from PIL import Image
 from torchvision import models, transforms
 
 # ---------------- AYARLAR (tek yerden) ----------------
-MODEL_PATH = "model/yas_modeli.pt"
+MODEL_PATH = "model/yas_modeli_v3.pt"
 IMG_SIZE = 224                                   # eğitimdeki Resize ile aynı olmalı
 MEAN, STD = [0.485, 0.456, 0.406], [0.229, 0.224, 0.225]
 OUTPUT_SCALE = 1.0                               # yaşı /100 ile eğittiysen 100 yaz
@@ -53,7 +53,7 @@ def on_isle(yuz_bgr, mod=None):
     raise ValueError(f"bilinmeyen ön işleme: {mod}")
 
 
-ARALIK_PAYI = 2          # ekranda gösterilen aralık = tahmin ± bu kadar yıl (2 -> toplam 4 yıllık aralık)
+ARALIK_PAYI = 4         # ekranda gösterilen aralık = tahmin ± bu kadar yıl (2 -> toplam 4 yıllık aralık)
 ARALIK_PAYI_COCUK = 1    # 13 yaş altı için daha dar (model çocuklarda daha isabetli)
 
 
