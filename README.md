@@ -6,7 +6,7 @@ Yüz görüntüsünden yaş tahmini yapan, derin öğrenme tabanlı bir demo uyg
 
 - Fotoğraf yükleyerek yaş tahmini (`app.py`, Streamlit arayüzü)
 - Kamera ile gerçek zamanlı yaş tahmini (`kamera.py`)
-- Eğitilmiş model: `model/yas_modeli.pt`
+- Eğitilmiş model: `model/yas_modeli_v3.pt` (v2 yedek olarak `model/yas_modeli.pt`)
 - Eğitim grafiği, yaş dağılımı ve gerçek/tahmin karşılaştırması: `grafikler/`
 
 ## Proje Yapısı
@@ -20,7 +20,8 @@ yas-tahmini-demo/
 ├── kirpma_testi.py     # Kendi fotoğraflarında kırpma/ön işleme denemesi
 ├── test_temel.py       # Kurulumun sağlam olduğunu hızlıca doğrulayan test
 ├── model/
-│   └── yas_modeli.pt   # Eğitilmiş model
+   ├── yas_modeli_v3.pt  # Güncel model (UTKFace + APPA-REAL ile eğitildi)
+│   └── yas_modeli.pt     # Önceki sürüm (v2), karşılaştırma için
 ├── grafikler/
 │   ├── egitim_grafigi.png
 │   ├── gercek_tahmin.png
@@ -68,7 +69,19 @@ Modelin eğitim sürecini ve tahmin performansını gösteren grafikler `grafikl
 
 - `egitim_grafigi.png`: eğitim süreci
 - `gercek_tahmin.png`: gerçek yaş ile tahmin edilen yaşın karşılaştırması
-- `yas_dagilimi.png`: veri setindeki yaş dağılımı
+- `yas_dagilimi.png`: veri setind
+
+### Model karşılaştırması (v2 → v3)
+Test kümesi: UTKFace (2371 görüntü) ve APPA-REAL (760 görüntü). v3, iki veri setiyle birlikte eğitildi.
+
+| 18-25 yaş | v2 MAE | v3 MAE | v2 sapma | v3 sapma |
+|---|---|---|---|---|
+| UTKFace | 3.25 | 3.04 | +2.77 | +2.36 |
+| APPA-REAL | 4.23 | 4.11 | +2.59 | +2.06 |
+
+Genel MAE: UTKFace 4.68 → 4.76, APPA-REAL 5.71 → 5.73 (fark küçük).
+v3 genç yaşlarda (13-25) daha iyi, 26-39 yaşta biraz daha kötüdür.eki yaş dağılımı
+
 
 ## Kullanılan Teknolojiler
 
@@ -82,13 +95,14 @@ Modelin eğitim sürecini ve tahmin performansını gösteren grafikler `grafikl
 
 - Kişi kameraya karşıdan baksın, ışık yüzüne gelsin (pencere arkada olmasın), yüz ekranın yaklaşık yarısını doldursun.
 - Gözlük, şapka ve yüzü kapatan saçtan kaçın.
-- Ekranda tek sayı yerine dar bir yaş aralığı (tahmin ± 2 yıl) gösterilir. Model test hatası yaklaşık 4.7 yıldır, bu yüzden aralık gerçek yaşı her zaman içermeyebilir; genişletmek için `yas_cekirdek.py` içindeki `ARALIK_PAYI` değiştirilir.
+- Ekranda tek sayı yerine dar bir yaş aralığı (tahmin ± 4yıl) gösterilir. Model test hatası yaklaşık 4.7 yıldır, bu yüzden aralık gerçek yaşı her zaman içermeyebilir; genişletmek için `yas_cekirdek.py` içindeki `ARALIK_PAYI` değiştirilir.
 - `kamera.py` çalışırken `s` tuşu yazısız bir kare kaydeder; `python kirpma_testi.py --yas 22` ile bu kareler üzerinde ayar denenebilir.
 - Kişisel fotoğraflar `.gitignore` ile GitHub'a gönderilmez.
 
 ## Bilinen sınırlamalar
 
-- Model UTKFace (yaklaşık 23 bin hizalanmış yüz) ile eğitildi; test hatası (MAE) yaklaşık 4.7 yıldır. 40 yaş üstünde hata daha büyüktür (yaklaşık 7 yıl).
+-Model UTKFace ve APPA-REAL (yaklaşık 25 bin eğitim görüntüsü) ile eğitildi; test hatası (MAE) UTKFace'te 4.8, APPA-REAL'de 5.7 yıldır. 40 yaş üstünde hata daha büyüktür (APPA-REAL'de yaklaşık 7-9.5 yıl).
+- Model genç yetişkinleri (18-25) ortalama 2 yıl büyük, yaşlıları küçük tahmin etme eğilimindedir.
 - Webcam görüntüsü (düşük ışık, açı, düşük çözünürlük, saç/gözlük) eğitim verisinden farklıdır; tahmin birkaç yıl sapabilir.
 - Gösterilen yaş aralığı gerçek yaşı her zaman içermeyebilir.
 - Yüz bulucu (Haar cascade) açılı veya kısmen kapalı yüzlerde kaçırabilir; göz doğrulaması yanlış alarmları azaltır.
