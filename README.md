@@ -33,6 +33,9 @@ yas-tahmini-demo/
 ## Kurulum
 
 ```bash
+Model dosyaları Git LFS ile saklanır; önce Git LFS kurulu olmalıdır (https://git-lfs.com), sonra:
+
+git lfs install
 git clone https://github.com/meryembasibuyuk/yas-tahmini-demo.git
 cd yas-tahmini-demo
 python -m venv venv
@@ -95,7 +98,7 @@ v3 genç yaşlarda (13-25) daha iyi, 26-39 yaşta biraz daha kötüdür.eki yaş
 
 - Kişi kameraya karşıdan baksın, ışık yüzüne gelsin (pencere arkada olmasın), yüz ekranın yaklaşık yarısını doldursun.
 - Gözlük, şapka ve yüzü kapatan saçtan kaçın.
-- Ekranda tek sayı yerine dar bir yaş aralığı (tahmin ± 4yıl) gösterilir. Model test hatası yaklaşık 4.7 yıldır, bu yüzden aralık gerçek yaşı her zaman içermeyebilir; genişletmek için `yas_cekirdek.py` içindeki `ARALIK_PAYI` değiştirilir.
+- Ekranda tek sayı yerine tahmin ± 4 yıl aralığı gösterilir. Model test hatası yaklaşık 4.8 (UTKFace) ile 5.7 (APPA-REAL) yıldır, bu yüzden aralık gerçek yaşı her zaman içermeyebilir; ayarlamak için `yas_cekirdek.py` içindeki `ARALIK_PAYI` değiştirilir.
 - `kamera.py` çalışırken `s` tuşu yazısız bir kare kaydeder; `python kirpma_testi.py --yas 22` ile bu kareler üzerinde ayar denenebilir.
 - Kişisel fotoğraflar `.gitignore` ile GitHub'a gönderilmez.
 
