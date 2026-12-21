@@ -82,7 +82,7 @@ def goruntu_isle(kaynak):
         if algilayici.netlik(yuz) < NETLIK_ESIK:
             st.caption(f"Yüz {i} bulanık görünüyor, tahmin güvenilir olmayabilir.")
 
-    st.image(cizim, channels="BGR", use_container_width=True)
+    st.image(cizim, channels="BGR", width="stretch")
 
 
 st.title("Yüzden Yaş Tahmini")
