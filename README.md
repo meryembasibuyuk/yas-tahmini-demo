@@ -108,6 +108,7 @@ v3 genç yaşlarda (13-25) daha iyi, 26-39 yaşta biraz daha kötüdür.
 - Model genç yetişkinleri (18-25) ortalama 2 yıl büyük, yaşlıları küçük tahmin etme eğilimindedir.
 - Webcam görüntüsü (düşük ışık, açı, düşük çözünürlük, saç/gözlük) eğitim verisinden farklıdır; tahmin birkaç yıl sapabilir.
 - Gösterilen yaş aralığı gerçek yaşı her zaman içermeyebilir.
+- İsteğe bağlı YuNet yüz bulucu eklendi (arayüzde kutucuk ya da `yas_cekirdek.py` içinde `DEDEKTOR = "yunet"`); yaş tahminine etkisi henüz ölçülmedi.
 - Yüz bulucu (Haar cascade) açılı veya kısmen kapalı yüzlerde kaçırabilir; göz doğrulaması yanlış alarmları azaltır.
 
 ## Notlar

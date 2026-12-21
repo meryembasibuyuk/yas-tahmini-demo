@@ -232,7 +232,6 @@ kare_*.png
 foto*.png
 *yedek.txt
 kendi_test.py
-model/*.onnx
 veri/
 test_seti/
 kare_*.png

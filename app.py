@@ -5,7 +5,7 @@ import numpy as np
 import streamlit as st
 from PIL import Image, ImageOps
 
-from yas_cekirdek import NETLIK_ESIK, PADDING, YasTahminci, YuzAlgilayici, yas_araligi
+from yas_cekirdek import DEDEKTOR, NETLIK_ESIK, PADDING, YasTahminci, YuzAlgilayici, yas_araligi
 
 MAX_KENAR = 1280          # büyük telefon fotoğrafları bu boyuta küçültülür (hız)
 FONT = cv2.FONT_HERSHEY_SIMPLEX
@@ -36,6 +36,9 @@ with st.sidebar:
     tahminci.tta = st.checkbox(
         "Aynalı doğrulama (daha doğru, biraz yavaş)", value=True
     )
+    algilayici.dedektor = "yunet" if st.checkbox(
+        "YuNet yüz bulucu (deneysel)", value=DEDEKTOR == "yunet"
+    ) else "haar"
     st.caption(
         "İpucu: Işık yüzün önünden gelsin, karşıdan bak, gözlük/şapka yüzü kapatmasın."
     )

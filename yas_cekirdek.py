@@ -22,6 +22,9 @@ MAX_YAS = 116                                    # UTKFace üst sınırı
 PADDING = 0.10                                # yüz kutusunun çevresine eklenen pay. UTKFace test fotoğraflarında
                                                  # (teshis.py, 46 yüz) MAE: pay 0.0 -> 5.41, 0.1 -> 4.51, 0.25 -> 4.27, 0.4 -> 4.14
 MIN_YUZ = 80                                     # piksel, daha küçük yüzler yok sayılır
+DEDEKTOR = "haar"                                # yüz bulucu: "haar" (varsayılan) | "yunet" (deneysel)
+YUNET_PATH = "model/face_detection_yunet_2023mar.onnx"   # OpenCV Zoo, MIT lisansı
+YUNET_ESIK = 0.8                                 # YuNet güven eşiği
 NETLIK_ESIK = 25.0                               # altı "bulanık" uyarısı verir
 # ------------------------------------------------------
 
@@ -131,7 +134,9 @@ class YasTahminci:
 class YuzAlgilayici:
     """Yüzü bulur ve model için uygun şekilde (pay bırakarak) kırpar."""
 
-    def __init__(self, padding=PADDING, min_yuz=MIN_YUZ):
+    def __init__(self, padding=PADDING, min_yuz=MIN_YUZ, dedektor=DEDEKTOR):
+        self.dedektor = dedektor
+        self._yunet = None              # ilk kullanımda yüklenir
         self.det = cv2.CascadeClassifier(
             cv2.data.haarcascades + "haarcascade_frontalface_default.xml"
         )
@@ -161,8 +166,30 @@ class YuzAlgilayici:
             for g in yuklu
         )
 
+    def _yunet_bul(self, bgr):
+        if self._yunet is None:
+            self._yunet = cv2.FaceDetectorYN.create(YUNET_PATH, "", (320, 320), YUNET_ESIK)
+        h, w = bgr.shape[:2]
+        self._yunet.setInputSize((w, h))
+        _, yuzler = self._yunet.detect(bgr)
+        kutular = []
+        for f in (yuzler if yuzler is not None else []):
+            x, y = max(int(f[0]), 0), max(int(f[1]), 0)
+            kw = min(int(f[0] + f[2]), w) - x
+            kh = min(int(f[1] + f[3]), h) - y
+            if min(kw, kh) >= self.min_yuz:
+                kutular.append((x, y, kw, kh))
+        kutular.sort(key=self._alan, reverse=True)
+        self.dogrulandi = bool(kutular)
+        if not kutular:
+            return []
+        esik = 0.35 * self._alan(kutular[0])
+        return [k for k in kutular if self._alan(k) >= esik]
+
     def bul(self, bgr):
         """Gerçek yüz kutularını (x, y, w, h) büyükten küçüğe döndürür."""
+        if self.dedektor == "yunet":
+            return self._yunet_bul(bgr)
         gri = cv2.equalizeHist(cv2.cvtColor(bgr, cv2.COLOR_BGR2GRAY))
         ham = self.det.detectMultiScale(
             gri, 1.1, 6, minSize=(self.min_yuz, self.min_yuz)
