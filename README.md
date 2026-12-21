@@ -20,7 +20,7 @@ yas-tahmini-demo/
 ├── kirpma_testi.py     # Kendi fotoğraflarında kırpma/ön işleme denemesi
 ├── test_temel.py       # Kurulumun sağlam olduğunu hızlıca doğrulayan test
 ├── model/
-   ├── yas_modeli_v3.pt  # Güncel model (UTKFace + APPA-REAL ile eğitildi)
+│   ├── yas_modeli_v3.pt  # Güncel model (UTKFace + APPA-REAL ile eğitildi)
 │   └── yas_modeli.pt     # Önceki sürüm (v2), karşılaştırma için
 ├── grafikler/
 │   ├── egitim_grafigi.png
@@ -32,9 +32,9 @@ yas-tahmini-demo/
 
 ## Kurulum
 
-```bash
 Model dosyaları Git LFS ile saklanır; önce Git LFS kurulu olmalıdır (https://git-lfs.com), sonra:
 
+```bash
 git lfs install
 git clone https://github.com/meryembasibuyuk/yas-tahmini-demo.git
 cd yas-tahmini-demo
@@ -72,7 +72,7 @@ Modelin eğitim sürecini ve tahmin performansını gösteren grafikler `grafikl
 
 - `egitim_grafigi.png`: eğitim süreci
 - `gercek_tahmin.png`: gerçek yaş ile tahmin edilen yaşın karşılaştırması
-- `yas_dagilimi.png`: veri setind
+- `yas_dagilimi.png`: veri setindeki yaş dağılımı
 
 ### Model karşılaştırması (v2 → v3)
 Test kümesi: UTKFace (2371 görüntü) ve APPA-REAL (760 görüntü). v3, iki veri setiyle birlikte eğitildi.
@@ -83,7 +83,7 @@ Test kümesi: UTKFace (2371 görüntü) ve APPA-REAL (760 görüntü). v3, iki v
 | APPA-REAL | 4.23 | 4.11 | +2.59 | +2.06 |
 
 Genel MAE: UTKFace 4.68 → 4.76, APPA-REAL 5.71 → 5.73 (fark küçük).
-v3 genç yaşlarda (13-25) daha iyi, 26-39 yaşta biraz daha kötüdür.eki yaş dağılımı
+v3 genç yaşlarda (13-25) daha iyi, 26-39 yaşta biraz daha kötüdür.
 
 
 ## Kullanılan Teknolojiler
@@ -104,7 +104,7 @@ v3 genç yaşlarda (13-25) daha iyi, 26-39 yaşta biraz daha kötüdür.eki yaş
 
 ## Bilinen sınırlamalar
 
--Model UTKFace ve APPA-REAL (yaklaşık 25 bin eğitim görüntüsü) ile eğitildi; test hatası (MAE) UTKFace'te 4.8, APPA-REAL'de 5.7 yıldır. 40 yaş üstünde hata daha büyüktür (APPA-REAL'de yaklaşık 7-9.5 yıl).
+- Model UTKFace ve APPA-REAL (yaklaşık 25 bin eğitim görüntüsü) ile eğitildi; test hatası (MAE) UTKFace'te 4.8, APPA-REAL'de 5.7 yıldır. 40 yaş üstünde hata daha büyüktür (APPA-REAL'de yaklaşık 7-9.5 yıl).
 - Model genç yetişkinleri (18-25) ortalama 2 yıl büyük, yaşlıları küçük tahmin etme eğilimindedir.
 - Webcam görüntüsü (düşük ışık, açı, düşük çözünürlük, saç/gözlük) eğitim verisinden farklıdır; tahmin birkaç yıl sapabilir.
 - Gösterilen yaş aralığı gerçek yaşı her zaman içermeyebilir.

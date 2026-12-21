@@ -31,7 +31,7 @@ with st.sidebar:
     algilayici.padding = st.slider(
         "Yüz çevresi payı", 0.0, 0.5, PADDING, 0.05,
         help="Yüz kutusunun çevresine eklenen pay. Model sıkı kırpılmış yüzlerle "
-             "eğitildi; pay arttıkça tahmin genellikle gençleşir. Önerilen: 0.0.",
+             "eğitildi; pay arttıkça tahmin genellikle gençleşir. Önerilen: 0.10.",
     )
     tahminci.tta = st.checkbox(
         "Aynalı doğrulama (daha doğru, biraz yavaş)", value=True

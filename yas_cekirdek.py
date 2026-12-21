@@ -61,7 +61,7 @@ def yas_araligi(yas):
     """Tahminin etrafında dar bir aralık döner (tahmin ± ARALIK_PAYI).
 
     DİKKAT: Aralık daraldıkça gerçek yaşı içine alma ihtimali düşer. Modelin test
-    hatası yaklaşık 4.7 yıl; ±2 aralık yalnızca gerçek yaşların bir kısmını kapsar.
+    hatası UTKFace'te yaklaşık 4.8, APPA-REAL'de 5.7 yıl; ±4 aralık yalnızca gerçek yaşların bir kısmını kapsar.
     Daha güvenli (ama geniş) aralık için ARALIK_PAYI'nı büyüt (ör. 4 veya 6).
     """
     pay = ARALIK_PAYI_COCUK if yas < 13 else ARALIK_PAYI

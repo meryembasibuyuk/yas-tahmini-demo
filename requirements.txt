@@ -22,7 +22,6 @@ Jinja2==3.1.6
 joblib==1.6.0
 jsonschema==4.26.0
 jsonschema-specifications==2025.9.1
-keras==3.16.0
 kiwisolver==1.5.1
 libclang==18.1.1
 markdown-it-py==4.4.0
@@ -33,7 +32,7 @@ ml_dtypes==0.7.0
 namex==0.1.0
 narwhals==2.31.0
 numpy==2.5.5
-opencv-python==5.1.0.95
+opencv-python==4.13.0.92
 opt_einsum==3.4.0
 optree==0.20.0
 packaging==26.4
@@ -55,7 +54,6 @@ scipy==1.18.1
 six==1.17.0
 starlette==1.10.0
 streamlit==1.68.0
-tensorflow==2.22.0
 termcolor==3.4.0
 threadpoolctl==3.8.0
 typing_extensions==4.16.0
