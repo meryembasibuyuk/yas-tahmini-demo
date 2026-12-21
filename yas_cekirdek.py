@@ -22,7 +22,7 @@ MAX_YAS = 116                                    # UTKFace üst sınırı
 PADDING = 0.10                                # yüz kutusunun çevresine eklenen pay. UTKFace test fotoğraflarında
                                                  # (teshis.py, 46 yüz) MAE: pay 0.0 -> 5.41, 0.1 -> 4.51, 0.25 -> 4.27, 0.4 -> 4.14
 MIN_YUZ = 80                                     # piksel, daha küçük yüzler yok sayılır
-DEDEKTOR = "haar"                                # yüz bulucu: "haar" (varsayılan) | "yunet" (deneysel)
+DEDEKTOR = "yunet"                                # yüz bulucu: "haar" (varsayılan) | "yunet" (deneysel)
 YUNET_PATH = "model/face_detection_yunet_2023mar.onnx"   # OpenCV Zoo, MIT lisansı
 YUNET_ESIK = 0.8                                 # YuNet güven eşiği
 NETLIK_ESIK = 25.0                               # altı "bulanık" uyarısı verir
