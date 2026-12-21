@@ -17,9 +17,12 @@ yas-tahmini-demo/
 ├── kamera.py           # Kamera ile gerçek zamanlı tahmin
 ├── yas_cekirdek.py     # Ortak model + ön işleme ayarları (tek yerden)
 ├── teshis.py           # Ön işleme ayarını UTKFace üzerinde doğrulama aracı
+├── degerlendir.py      # Kendi test setinde MAE ölçümü
+├── egitim/             # Eğitim notebook'ları
 ├── kirpma_testi.py     # Kendi fotoğraflarında kırpma/ön işleme denemesi
 ├── test_temel.py       # Kurulumun sağlam olduğunu hızlıca doğrulayan test
 ├── model/
+│   ├── face_detection_yunet_2023mar.onnx  # YuNet yüz bulucu
 │   ├── yas_modeli_v3.pt  # Güncel model (UTKFace + APPA-REAL ile eğitildi)
 │   └── yas_modeli.pt     # Önceki sürüm (v2), karşılaştırma için
 ├── grafikler/
@@ -74,6 +77,9 @@ Modelin eğitim sürecini ve tahmin performansını gösteren grafikler `grafikl
 - `gercek_tahmin.png`: gerçek yaş ile tahmin edilen yaşın karşılaştırması
 - `yas_dagilimi.png`: veri setindeki yaş dağılımı
 
+### Kendi test setimiz
+YuNet ve 0.10 kırpma payıyla 11 fotoğrafta MAE: 3.44 yaş (18-25 yaş, 5 fotoğraf: 3.60). 12 fotoğraftan birinde yüz bulunamadı. Test seti küçük olduğu için bu sonuç genel başarıyı göstermez.
+
 ### Model karşılaştırması (v2 → v3)
 Test kümesi: UTKFace (2371 görüntü) ve APPA-REAL (760 görüntü). v3, iki veri setiyle birlikte eğitildi.
 
@@ -108,8 +114,8 @@ v3 genç yaşlarda (13-25) daha iyi, 26-39 yaşta biraz daha kötüdür.
 - Model genç yetişkinleri (18-25) ortalama 2 yıl büyük, yaşlıları küçük tahmin etme eğilimindedir.
 - Webcam görüntüsü (düşük ışık, açı, düşük çözünürlük, saç/gözlük) eğitim verisinden farklıdır; tahmin birkaç yıl sapabilir.
 - Gösterilen yaş aralığı gerçek yaşı her zaman içermeyebilir.
-- İsteğe bağlı YuNet yüz bulucu eklendi (arayüzde kutucuk ya da `yas_cekirdek.py` içinde `DEDEKTOR = "yunet"`); yaş tahminine etkisi henüz ölçülmedi.
-- Yüz bulucu (Haar cascade) açılı veya kısmen kapalı yüzlerde kaçırabilir; göz doğrulaması yanlış alarmları azaltır.
+- Varsayılan yüz bulucu YuNet'tir (arayüzde kutucuk ya da `yas_cekirdek.py` içinde `DEDEKTOR` ayarı); yaş tahminine etkisi küçük bir test setiyle denendi (aşağıya bakın).
+- Alternatif Haar cascade yüz bulucu açılı veya kısmen kapalı yüzlerde kaçırabilir; göz doğrulaması yanlış alarmları azaltır.
 
 ## Notlar
 
