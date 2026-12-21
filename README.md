@@ -32,7 +32,7 @@ yas-tahmini-demo/
 
 ## Kurulum
 
-Model dosyaları Git LFS ile saklanır; önce Git LFS kurulu olmalıdır (https://git-lfs.com), sonra:
+Python 3.12 veya üzeri gerekir. Model dosyaları Git LFS ile saklanır; önce Git LFS kurulu olmalıdır (https://git-lfs.com), sonra:
 
 ```bash
 git lfs install
@@ -92,7 +92,7 @@ v3 genç yaşlarda (13-25) daha iyi, 26-39 yaşta biraz daha kötüdür.
 - PyTorch / torchvision (ResNet)
 - OpenCV
 - Streamlit
-- NumPy, Pandas, scikit-learn, Matplotlib
+- NumPy, Pillow
 
 ## Sunum / kamera ipuçları
 

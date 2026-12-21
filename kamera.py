@@ -7,6 +7,7 @@ Sunum için güvenlik önlemleri: yüz çok uzaksa ya da ortam karanlıksa tahmi
 gösterilmez, ilk ölçümler oturana kadar "Olculuyor..." yazar ve sonuç tek
 sayı yerine olası aralık olarak verilir.
 """
+import sys
 import time
 
 import cv2
@@ -29,9 +30,11 @@ def main():
     algilayici = YuzAlgilayici()
     yumusatici = YasYumusatici(SMOOTH_WINDOW)
 
-    cap = cv2.VideoCapture(0, cv2.CAP_DSHOW)
+    # DirectShow yalnızca Windows'ta var; macOS/Linux'ta otomatik seçilir
+    arka_uc = cv2.CAP_DSHOW if sys.platform == "win32" else cv2.CAP_ANY
+    cap = cv2.VideoCapture(0, arka_uc)
     if not cap.isOpened():
-        cap = cv2.VideoCapture(1, cv2.CAP_DSHOW)
+        cap = cv2.VideoCapture(1, arka_uc)
     if not cap.isOpened():
         print("Kamera açılamadı. Başka bir program kamerayı kullanıyor olabilir.")
         return
